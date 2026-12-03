@@ -25,6 +25,14 @@ public class DashboardService : IDashboardService
 
         var summary = new DashboardSummary
         {
+            DocumentCount = await _context.Documents.CountAsync(d => d.UploadedByUserId == userId),
+            RecentDocuments = await _context.Documents
+                .Include(d => d.Project)
+                .Where(d => d.UploadedByUserId == userId)
+                .OrderByDescending(d => d.UploadedDate)
+                .Take(5)
+                .ToListAsync(),
+
             TotalActiveTasks = await _context.Tasks
                 .CountAsync(t => t.AssignedUserId == userId && t.Status != Models.TaskStatus.Completed),
 
@@ -63,6 +71,8 @@ public class DashboardService : IDashboardService
 
 public class DashboardSummary
 {
+    public int DocumentCount { get; set; }
+    public List<Document> RecentDocuments { get; set; } = new();
     public int TotalActiveTasks { get; set; }
     public int TasksDueToday { get; set; }
     public int ActiveProjects { get; set; }

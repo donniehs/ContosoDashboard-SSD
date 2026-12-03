@@ -6,6 +6,10 @@ using Microsoft.AspNetCore.Components.Authorization;
 
 var builder = WebApplication.CreateBuilder(args);
 
+var documentStorageRoot = builder.Configuration["DocumentStorage:RootPath"] ?? "AppData/uploads";
+var documentStorageAbsolutePath = Path.GetFullPath(documentStorageRoot, builder.Environment.ContentRootPath);
+Directory.CreateDirectory(documentStorageAbsolutePath);
+
 // Add services to the container.
 builder.Services.AddRazorPages();
 builder.Services.AddServerSideBlazor();
@@ -43,6 +47,9 @@ builder.Services.AddScoped<ITaskService, TaskService>();
 builder.Services.AddScoped<IProjectService, ProjectService>();
 builder.Services.AddScoped<INotificationService, NotificationService>();
 builder.Services.AddScoped<IDashboardService, DashboardService>();
+builder.Services.AddScoped<IFileStorageService, LocalFileStorageService>();
+builder.Services.AddScoped<IDocumentScanner, MockDocumentScanner>();
+builder.Services.AddScoped<IDocumentService, DocumentService>();
 
 // Add HttpContextAccessor for accessing user claims
 builder.Services.AddHttpContextAccessor();

@@ -123,9 +123,12 @@
                                 }
                             </td>
                             <td>
-                                <button class="btn btn-sm btn-outline-primary" @onclick="() => ViewTaskDetails(task.TaskId)">
+                                <button class="btn btn-sm btn-outline-primary me-1" @onclick="() => ViewTaskDetails(task.TaskId)">
                                     <i class="bi bi-eye"></i>
                                 </button>
+                                <a class="btn btn-sm btn-outline-secondary" href="/documents?taskId=@task.TaskId&projectId=@task.ProjectId">
+                                    Documents
+                                </a>
                             </td>
                         </tr>
                     }

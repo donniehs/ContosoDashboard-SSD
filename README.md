@@ -51,6 +51,19 @@ This application includes a **mock authentication system** designed for training
 
 ⚠️ **Important:** This mock authentication system is for **training only**. Production applications should use Azure AD, Identity Server, Auth0, or similar identity providers with proper password hashing, MFA, and OAuth 2.0/OpenID Connect.
 
+## Document Upload and Management
+
+The `/documents` feature provides authenticated local document upload, search, preview, download, metadata editing, sharing, activity reporting, and task/project integration.
+
+- Storage root: `ContosoDashboard/AppData/uploads`
+- Maximum file size: 25 MB per file
+- Supported files: PDF, Word, Excel, PowerPoint, text, JPEG, and PNG
+- Database: SQLite metadata in the existing application database
+- Scanner: configurable mock scanner in `appsettings.json` under `DocumentScanner:Outcome`; use `clean`, `reject`, or `failure`
+- Offline setup: no cloud storage or external antivirus service is required
+
+Uploaded files remain outside `wwwroot`. The application authorizes access and streams files through `/documents/file/{documentId}/{mode}`.
+
 ## Overview
 
 ContosoDashboard is built using ASP.NET Core 8.0 with Blazor Server and provides a centralized platform for:

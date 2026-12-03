@@ -7,6 +7,7 @@
 @inject IProjectService ProjectService
 @inject NavigationManager NavigationManager
 @inject AuthenticationStateProvider AuthenticationStateProvider
+@inject IDocumentService DocumentService
 
 <PageTitle>Project Details - ContosoDashboard</PageTitle>
 
@@ -155,6 +156,23 @@
 
             <div class="col-md-4">
                 <div class="card mb-4">
+                    <div class="card-header"><h5 class="mb-0">Project Documents</h5></div>
+                    <div class="card-body">
+                        @if (projectDocuments.Count == 0)
+                        {
+                            <p class="text-muted">No project documents.</p>
+                        }
+                        else
+                        {
+                            @foreach (var document in projectDocuments.Take(10))
+                            {
+                                <div class="mb-2"><a href="/documents/file/@document.DocumentId/download">@document.Title</a><br /><small class="text-muted">@document.Category</small></div>
+                            }
+                        }
+                        <a class="btn btn-sm btn-primary mt-2" href="/documents?projectId=@ProjectId">Add/View Documents</a>
+                    </div>
+                </div>
+                <div class="card mb-4">
                     <div class="card-header">
                         <h5 class="mb-0">Team Members</h5>
                     </div>
@@ -237,6 +255,7 @@
     public int ProjectId { get; set; }
 
     private Project? project;
+    private List<Document> projectDocuments = new();
     private int currentUserId = 0;
 
     protected override async Task OnInitializedAsync()
@@ -253,6 +272,7 @@
         if (currentUserId > 0)
         {
             project = await ProjectService.GetProjectByIdAsync(ProjectId, currentUserId);
+            projectDocuments = await DocumentService.GetProjectDocumentsAsync(ProjectId, currentUserId);
         }
         
         if (project == null)

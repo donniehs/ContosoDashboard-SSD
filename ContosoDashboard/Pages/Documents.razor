@@ -1,0 +1,399 @@
+@page "/documents"
+@using System.Security.Claims
+@attribute [Authorize]
+@inject IDocumentService DocumentService
+@inject IProjectService ProjectService
+@inject IUserService UserService
+@inject AuthenticationStateProvider AuthenticationStateProvider
+
+<PageTitle>Documents - ContosoDashboard</PageTitle>
+
+<div class="container-fluid">
+    <div class="row mb-3">
+        <div class="col"><h1>Documents</h1></div>
+    </div>
+
+    @if (!string.IsNullOrEmpty(statusMessage))
+    {
+        <div class="alert @(statusError ? "alert-danger" : "alert-success")">@statusMessage</div>
+    }
+
+    <div class="card mb-4">
+        <div class="card-header"><h5 class="mb-0">Upload Documents</h5></div>
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label class="form-label">Files</label>
+                    <InputFile class="form-control" OnChange="OnFilesSelected" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.jpg,.jpeg,.png" />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Title</label>
+                    <input class="form-control" @bind="uploadRequest.Title" maxlength="255" />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Category</label>
+                    <select class="form-select" @bind="uploadRequest.Category">
+                        <option value="">Select category</option>
+                        @foreach (var category in categories)
+                        {
+                            <option value="@category">@category</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Description</label>
+                    <input class="form-control" @bind="uploadRequest.Description" maxlength="4000" />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Project</label>
+                    <select class="form-select" @bind="projectSelection">
+                        <option value="">Personal</option>
+                        @foreach (var project in projects)
+                        {
+                            <option value="@project.ProjectId">@project.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Tags</label>
+                    <input class="form-control" @bind="uploadRequest.Tags" />
+                </div>
+                <div class="col-md-2 d-flex align-items-end">
+                    <button class="btn btn-primary w-100" disabled="@isUploading" @onclick="UploadSelectedFiles">
+                        @(isUploading ? "Uploading..." : "Upload")
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card mb-3">
+        <div class="card-body">
+            <div class="row g-2">
+                <div class="col-md-3"><input class="form-control" placeholder="Search" @bind="filters.Search" /></div>
+                <div class="col-md-2">
+                    <select class="form-select" @bind="filters.Category">
+                        <option value="">All categories</option>
+                        @foreach (var category in categories)
+                        {
+                            <option value="@category">@category</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <select class="form-select" @bind="filters.ProjectId">
+                        <option value="">All projects</option>
+                        @foreach (var project in projects)
+                        {
+                            <option value="@project.ProjectId">@project.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <select class="form-select" @bind="scope">
+                        <option value="mine">My Documents</option>
+                        <option value="shared">Shared with Me</option>
+                        <option value="search">All permitted</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <select class="form-select" @bind="filters.SortBy">
+                        <option value="UploadedDate">Upload date</option>
+                        <option value="Title">Title</option>
+                        <option value="Category">Category</option>
+                        <option value="FileSize">File size</option>
+                    </select>
+                </div>
+                <div class="col-md-1"><button class="btn btn-secondary w-100" @onclick="LoadDocuments">Apply</button></div>
+            </div>
+        </div>
+    </div>
+
+    @if (documents == null)
+    {
+        <p><em>Loading...</em></p>
+    }
+    else if (!documents.Any())
+    {
+        <div class="alert alert-info">No accessible documents match this view.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead><tr><th>Title</th><th>Category</th><th>Uploaded</th><th>Size</th><th>Project</th><th>Actions</th></tr></thead>
+                <tbody>
+                    @foreach (var document in documents)
+                    {
+                        <tr>
+                            <td><strong>@document.Title</strong><br /><small>@document.OriginalFileName</small></td>
+                            <td>@document.Category</td>
+                            <td>@document.UploadedDate.ToLocalTime().ToString("MMM dd, yyyy")</td>
+                            <td>@FormatSize(document.FileSize)</td>
+                            <td>@(document.Project?.Name ?? "Personal")</td>
+                            <td>
+                                @if (document.FileType == "application/pdf" || document.FileType.StartsWith("image/"))
+                                {
+                                    <a class="btn btn-sm btn-outline-primary me-1" target="_blank" href="/documents/file/@document.DocumentId/preview">Preview</a>
+                                }
+                                <a class="btn btn-sm btn-outline-secondary me-1" href="/documents/file/@document.DocumentId/download">Download</a>
+                                <button class="btn btn-sm btn-outline-secondary me-1" @onclick="() => BeginEdit(document)">Edit</button>
+                                @if (CanManage(document))
+                                {
+                                    <button class="btn btn-sm btn-outline-secondary me-1" @onclick="() => BeginReplace(document)">Replace</button>
+                                }
+                                <button class="btn btn-sm btn-outline-secondary me-1" @onclick="() => BeginShare(document)">Share</button>
+                                @if (CanManage(document))
+                                {
+                                    <button class="btn btn-sm btn-outline-danger" @onclick="() => ConfirmDelete(document.DocumentId)">Delete</button>
+                                }
+                            </td>
+                        </tr>
+                        @if (deleteDocumentId == document.DocumentId)
+                        {
+                            <tr><td colspan="6" class="text-end"><span class="me-2">Permanently delete @document.Title?</span><button class="btn btn-sm btn-danger me-1" @onclick="() => DeleteDocument(document.DocumentId)">Confirm</button><button class="btn btn-sm btn-secondary" @onclick="CancelActions">Cancel</button></td></tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+
+    @if (editingDocument != null)
+    {
+        <div class="card mt-3"><div class="card-header"><h5 class="mb-0">Edit @editingDocument.Title</h5></div><div class="card-body">
+            <div class="row g-2">
+                <div class="col-md-3"><label class="form-label">Title</label><input class="form-control" @bind="editRequest.Title" /></div>
+                <div class="col-md-3"><label class="form-label">Category</label><select class="form-select" @bind="editRequest.Category">@foreach (var category in categories) { <option value="@category">@category</option> }</select></div>
+                <div class="col-md-3"><label class="form-label">Description</label><input class="form-control" @bind="editRequest.Description" /></div>
+                <div class="col-md-3"><label class="form-label">Tags</label><input class="form-control" @bind="editRequest.Tags" /></div>
+                <div class="col-12"><button class="btn btn-primary me-2" @onclick="SaveEdit">Save</button><button class="btn btn-secondary" @onclick="CancelActions">Cancel</button></div>
+            </div>
+        </div></div>
+    }
+
+    @if (replacementDocument != null)
+    {
+        <div class="card mt-3"><div class="card-header"><h5 class="mb-0">Replace @replacementDocument.Title</h5></div><div class="card-body">
+            <InputFile class="form-control mb-2" OnChange="OnReplacementSelected" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.jpg,.jpeg,.png" />
+            <button class="btn btn-primary me-2" @onclick="ReplaceDocument">Replace File</button><button class="btn btn-secondary" @onclick="CancelActions">Cancel</button>
+        </div></div>
+    }
+
+    @if (sharingDocument != null)
+    {
+        <div class="card mt-3"><div class="card-header"><h5 class="mb-0">Share @sharingDocument.Title</h5></div><div class="card-body">
+            <div class="row g-2">
+                <div class="col-md-4">
+                    <label class="form-label">Named user</label>
+                    <select class="form-select" @bind="recipientUserId">
+                        <option value="0">Select user</option>
+                        @foreach (var user in users) { <option value="@user.UserId">@user.DisplayName</option> }
+                    </select>
+                </div>
+                <div class="col-md-2 d-flex align-items-end"><button class="btn btn-primary w-100" @onclick="ShareWithUser">Share</button></div>
+                <div class="col-md-4">
+                    <label class="form-label">Project team</label>
+                    <select class="form-select" @bind="shareProjectId"><option value="0">Select project</option>@foreach (var project in projects) { <option value="@project.ProjectId">@project.Name</option> }</select>
+                </div>
+                <div class="col-md-2 d-flex align-items-end"><button class="btn btn-primary w-100" @onclick="ShareWithProject">Share Team</button></div>
+                <div class="col-12">
+                    @foreach (var share in activeShares)
+                    {
+                        <div class="d-flex justify-content-between border-top pt-2 mt-2">
+                            <span>@(share.RecipientUser?.DisplayName ?? share.Project?.Name ?? "Project")</span>
+                            <button class="btn btn-sm btn-outline-danger" @onclick="() => RevokeShare(share.DocumentShareId)">Revoke</button>
+                        </div>
+                    }
+                </div>
+                <div class="col-12"><button class="btn btn-secondary" @onclick="CancelActions">Close</button></div>
+            </div>
+        </div></div>
+    }
+</div>
+
+@code {
+    [SupplyParameterFromQuery]
+    public int? TaskId { get; set; }
+
+    [SupplyParameterFromQuery]
+    public int? ProjectId { get; set; }
+
+    private IReadOnlyList<string> categories = Array.Empty<string>();
+    private List<Document>? documents;
+    private List<Project> projects = new();
+    private List<User> users = new();
+    private List<DocumentShare> activeShares = new();
+    private List<IBrowserFile> selectedFiles = new();
+    private DocumentUploadRequest uploadRequest = new();
+    private DocumentUploadRequest editRequest = new();
+    private DocumentFilters filters = new();
+    private Document? editingDocument;
+    private Document? sharingDocument;
+    private Document? replacementDocument;
+    private IBrowserFile? replacementFile;
+    private int deleteDocumentId;
+    private int currentUserId;
+    private int recipientUserId;
+    private int shareProjectId;
+    private string projectSelection = "";
+    private string scope = "mine";
+    private bool isUploading;
+    private bool statusError;
+    private string statusMessage = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        categories = new[] { "Project Documents", "Team Resources", "Personal Files", "Reports", "Presentations", "Other" };
+        uploadRequest.CreatedTaskId = TaskId;
+        uploadRequest.ProjectId = ProjectId;
+        projectSelection = ProjectId?.ToString() ?? "";
+        var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        var claim = authState.User.FindFirst(ClaimTypes.NameIdentifier);
+        if (claim != null) int.TryParse(claim.Value, out currentUserId);
+        if (currentUserId > 0)
+        {
+            projects = await ProjectService.GetUserProjectsAsync(currentUserId);
+            users = await UserService.GetAllUsersAsync();
+            await LoadDocuments();
+        }
+    }
+
+    private void OnFilesSelected(InputFileChangeEventArgs args) => selectedFiles = args.GetMultipleFiles(10).ToList();
+
+    private async Task UploadSelectedFiles()
+    {
+        if (selectedFiles.Count == 0) { statusError = true; statusMessage = "Select at least one file."; return; }
+        if (string.IsNullOrWhiteSpace(uploadRequest.Title) || string.IsNullOrWhiteSpace(uploadRequest.Category))
+        { statusError = true; statusMessage = "Title and category are required."; return; }
+
+        isUploading = true;
+        uploadRequest.ProjectId = int.TryParse(projectSelection, out var projectId) ? projectId : null;
+        foreach (var file in selectedFiles)
+        {
+            await using var stream = file.OpenReadStream(25 * 1024 * 1024);
+            var result = await DocumentService.UploadAsync(uploadRequest, currentUserId, stream, file.Name, file.ContentType, file.Size);
+            if (!result.Success) { statusError = true; statusMessage = result.Error ?? "Upload failed."; break; }
+        }
+        if (statusError == false) statusMessage = $"{selectedFiles.Count} document(s) uploaded.";
+        isUploading = false;
+        selectedFiles.Clear();
+        await LoadDocuments();
+    }
+
+    private async Task LoadDocuments()
+    {
+        documents = scope switch
+        {
+            "shared" => await DocumentService.GetSharedDocumentsAsync(currentUserId),
+            "search" => await DocumentService.SearchAsync(currentUserId, filters),
+            _ => await DocumentService.GetMyDocumentsAsync(currentUserId, filters)
+        };
+    }
+
+    private void BeginEdit(Document document)
+    {
+        editingDocument = document;
+        editRequest = new DocumentUploadRequest { Title = document.Title, Description = document.Description, Category = document.Category, Tags = document.Tags, ProjectId = document.ProjectId, CreatedTaskId = document.CreatedTaskId };
+    }
+
+    private async Task SaveEdit()
+    {
+        if (editingDocument == null) return;
+        var result = await DocumentService.UpdateMetadataAsync(editingDocument.DocumentId, editRequest, currentUserId);
+        statusError = !result.Success;
+        statusMessage = result.Success ? "Document updated." : result.Error ?? "Update failed.";
+        editingDocument = null;
+        await LoadDocuments();
+    }
+
+    private void ConfirmDelete(int documentId) => deleteDocumentId = documentId;
+
+    private async Task DeleteDocument(int documentId)
+    {
+        var result = await DocumentService.DeleteAsync(documentId, currentUserId);
+        statusError = !result.Success;
+        statusMessage = result.Success ? "Document deleted." : result.Error ?? "Delete failed.";
+        deleteDocumentId = 0;
+        await LoadDocuments();
+    }
+
+    private void BeginReplace(Document document)
+    {
+        replacementDocument = document;
+        replacementFile = null;
+    }
+
+    private void OnReplacementSelected(InputFileChangeEventArgs args) => replacementFile = args.File;
+
+    private async Task ReplaceDocument()
+    {
+        if (replacementDocument == null || replacementFile == null) return;
+        await using var stream = replacementFile.OpenReadStream(25 * 1024 * 1024);
+        var request = new DocumentUploadRequest
+        {
+            Title = replacementDocument.Title,
+            Description = replacementDocument.Description,
+            Category = replacementDocument.Category,
+            Tags = replacementDocument.Tags,
+            ProjectId = replacementDocument.ProjectId,
+            CreatedTaskId = replacementDocument.CreatedTaskId
+        };
+        var result = await DocumentService.ReplaceFileAsync(replacementDocument.DocumentId, request, currentUserId,
+            stream, replacementFile.Name, replacementFile.ContentType, replacementFile.Size);
+        statusError = !result.Success;
+        statusMessage = result.Success ? "Document file replaced." : result.Error ?? "Replacement failed.";
+        replacementDocument = null;
+        replacementFile = null;
+        await LoadDocuments();
+    }
+
+    private async Task BeginShare(Document document)
+    {
+        sharingDocument = document;
+        activeShares = await DocumentService.GetActiveSharesAsync(document.DocumentId, currentUserId);
+    }
+
+    private async Task ShareWithUser()
+    {
+        if (sharingDocument == null || recipientUserId == 0) return;
+        var result = await DocumentService.ShareWithUserAsync(sharingDocument.DocumentId, recipientUserId, currentUserId);
+        statusError = !result.Success;
+        statusMessage = result.Success ? "Document shared." : result.Error ?? "Share failed.";
+    }
+
+    private async Task RevokeShare(int shareId)
+    {
+        var result = await DocumentService.RevokeShareAsync(shareId, currentUserId);
+        statusError = !result.Success;
+        statusMessage = result.Success ? "Share revoked." : result.Error ?? "Revoke failed.";
+        if (sharingDocument != null)
+            activeShares = await DocumentService.GetActiveSharesAsync(sharingDocument.DocumentId, currentUserId);
+    }
+
+    private async Task ShareWithProject()
+    {
+        if (sharingDocument == null || shareProjectId == 0) return;
+        var result = await DocumentService.ShareWithProjectAsync(sharingDocument.DocumentId, shareProjectId, currentUserId);
+        statusError = !result.Success;
+        statusMessage = result.Success ? "Project team shared." : result.Error ?? "Share failed.";
+    }
+
+    private void CancelActions()
+    {
+        editingDocument = null;
+        sharingDocument = null;
+        replacementDocument = null;
+        replacementFile = null;
+        deleteDocumentId = 0;
+    }
+
+    private bool CanManage(Document document) => document.UploadedByUserId == currentUserId;
+
+    private static string FormatSize(long bytes)
+    {
+        if (bytes < 1024) return $"{bytes} B";
+        if (bytes < 1024 * 1024) return $"{bytes / 1024.0:F1} KB";
+        return $"{bytes / 1024.0 / 1024.0:F1} MB";
+    }
+}
