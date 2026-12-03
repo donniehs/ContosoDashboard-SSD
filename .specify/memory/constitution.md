@@ -1,50 +1,103 @@
-# [PROJECT_NAME] Constitution
-<!-- Example: Spec Constitution, TaskFlow Constitution, etc. -->
+<!--
+Sync Impact Report:
+- Version change: placeholder → 1.0.0
+- Modified principles: all placeholder principles replaced with project principles
+- Added sections: Core Principles, Technical Constraints, Development Workflow
+- Removed sections: no named sections existed in the prior scaffold
+- Follow-up TODOs: establish and record the original ratification date
+-->
+
+# ContosoDashboard Constitution
 
 ## Core Principles
 
-### [PRINCIPLE_1_NAME]
-<!-- Example: I. Library-First -->
-[PRINCIPLE_1_DESCRIPTION]
-<!-- Example: Every feature starts as a standalone library; Libraries must be self-contained, independently testable, documented; Clear purpose required - no organizational-only libraries -->
+### I. Training-First Scope
 
-### [PRINCIPLE_2_NAME]
-<!-- Example: II. CLI Interface -->
-[PRINCIPLE_2_DESCRIPTION]
-<!-- Example: Every library exposes functionality via CLI; Text in/out protocol: stdin/args → stdout, errors → stderr; Support JSON + human-readable formats -->
+ContosoDashboard MUST remain an educational application that favors clear, local
+implementation over production assumptions. Authentication, authorization, data,
+and infrastructure MUST remain recognizable as training examples. Production-only
+controls MUST be documented instead of presented as fully implemented.
 
-### [PRINCIPLE_3_NAME]
-<!-- Example: III. Test-First (NON-NEGOTIABLE) -->
-[PRINCIPLE_3_DESCRIPTION]
-<!-- Example: TDD mandatory: Tests written → User approved → Tests fail → Then implement; Red-Green-Refactor cycle strictly enforced -->
+The repository MUST NOT imply production readiness, active maintenance, or cloud
+deployment support when those capabilities are absent.
 
-### [PRINCIPLE_4_NAME]
-<!-- Example: IV. Integration Testing -->
-[PRINCIPLE_4_DESCRIPTION]
-<!-- Example: Focus areas requiring integration tests: New library contract tests, Contract changes, Inter-service communication, Shared schemas -->
+### II. Offline-First and Cross-Platform
 
-### [PRINCIPLE_5_NAME]
-<!-- Example: V. Observability, VI. Versioning & Breaking Changes, VII. Simplicity -->
-[PRINCIPLE_5_DESCRIPTION]
-<!-- Example: Text I/O ensures debuggability; Structured logging required; Or: MAJOR.MINOR.BUILD format; Or: Start simple, YAGNI principles -->
+Features MUST run locally without mandatory external services. Database and infrastructure
+choices MUST support the available development platform and MUST be explicit in
+configuration. Infrastructure dependencies SHOULD use interfaces and dependency
+injection so implementations can change without rewriting application behavior.
 
-## [SECTION_2_NAME]
-<!-- Example: Additional Constraints, Security Requirements, Performance Standards, etc. -->
+Local seed data and automatically created development databases are permitted for
+training exercises. Migrations and repeatable setup MUST be used before applying
+schema changes to shared or production-like environments.
 
-[SECTION_2_CONTENT]
-<!-- Example: Technology stack requirements, compliance standards, deployment policies, etc. -->
+### III. Security Boundaries
 
-## [SECTION_3_NAME]
-<!-- Example: Development Workflow, Review Process, Quality Gates, etc. -->
+All non-public pages and data operations MUST enforce authentication and authorization.
+Data access MUST preserve role boundaries and user isolation, including ownership and
+IDOR checks in the service layer. Security middleware and page-level directives MUST
+work together as defense in depth.
 
-[SECTION_3_CONTENT]
-<!-- Example: Code review requirements, testing gates, deployment approval process, etc. -->
+Mock authentication MUST remain clearly identified as training-only. Real passwords,
+credential storage, MFA, and external identity integration MUST be excluded from
+mock login flows. Security-sensitive behavior MUST be covered by tests that demonstrate
+allowed and denied access.
+
+### IV. Test-First for Behavior Changes
+
+Behavior changes MUST begin with a focused test or executable validation that captures
+the intended result. Tests SHOULD cover models, authorization, service boundaries,
+database behavior, and HTTP or component workflows as applicable.
+
+A change MUST not be merged while a targeted test or build is failing. Each pull request
+MUST document validation performed and any known limitations or warnings.
+
+### V. Small, Explicit, Maintainable Changes
+
+Implementation MUST preserve clear separation among models, data access, services,
+and Razor pages or components. Changes MUST remain narrowly scoped to the requested
+behavior and MUST follow existing repository conventions.
+
+Public APIs and configuration MUST be named explicitly. New dependencies require a
+local need, and complexity MUST be justified where a simpler implementation is available.
+The project MUST avoid introducing speculative abstractions or production infrastructure.
+
+## Technical Constraints
+
+The application MUST use ASP.NET Core and Blazor Server conventions consistent with
+its target framework. The application MUST compile with nullable reference analysis
+enabled and MUST resolve build errors before submission. Existing package and framework
+vulnerability warnings MUST be reviewed and documented.
+
+Database configuration MUST remain independent of platform-specific features. Cross-platform
+development databases such as SQLite are preferred for local exercises. SQL Server or
+Azure SQL may be used through provider configuration only when explicitly required.
+
+Documentation MUST include setup prerequisites, run commands, database behavior,
+authenticated training users, and known limitations.
+
+## Development Workflow
+
+Every feature MUST follow the repository's Spec Kit workflow: specify the behavior,
+plan the implementation, generate actionable tasks, implement those tasks, and validate
+the result. Constitution conflicts MUST be resolved before implementation work proceeds.
+
+Pull requests MUST include the feature purpose, changed behavior, validation commands,
+and any migration or configuration impact. Generated files MUST be reproducible from
+source changes rather than checked in as unexplained artifacts.
 
 ## Governance
-<!-- Example: Constitution supersedes all other practices; Amendments require documentation, approval, migration plan -->
 
-[GOVERNANCE_RULES]
-<!-- Example: All PRs/reviews must verify compliance; Complexity must be justified; Use [GUIDANCE_FILE] for runtime development guidance -->
+This constitution supersedes informal development preferences for project contributions.
+Amendments MUST update this document, increment the semantic version, and include a
+Sync Impact Report. Amendments require a documented migration or compatibility plan
+when they change principles, technology constraints, or workflow gates.
 
-**Version**: [CONSTITUTION_VERSION] | **Ratified**: [RATIFICATION_DATE] | **Last Amended**: [LAST_AMENDED_DATE]
-<!-- Example: Version: 2.1.1 | Ratified: 2025-06-13 | Last Amended: 2025-07-16 -->
+Versioning follows semantic versioning: MAJOR for incompatible governance or principle
+changes, MINOR for new or materially expanded principles and sections, and PATCH for
+clarifications or wording corrections. The governance review MUST verify compliance for
+features, pull requests, and architectural changes before completion.
+
+**Version**: 1.0.0 | **Ratified**: TODO(RATIFICATION_DATE): Record the original adoption date | **Last Amended**: 2026-12-03
+
