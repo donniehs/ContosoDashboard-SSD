@@ -59,8 +59,8 @@
                     <input class="form-control" @bind="uploadRequest.Tags" />
                 </div>
                 <div class="col-md-2 d-flex align-items-end">
-                    <button class="btn btn-primary w-100" disabled="@isUploading" @onclick="UploadSelectedFiles">
-                        @(isUploading ? "Uploading..." : "Upload")
+                    <button type="button" class="btn btn-primary w-100" disabled="@isUploading" @onclick="UploadSelectedFiles">
+                        @(isUploading ? "Uploading..." : "Upload Document")
                     </button>
                 </div>
             </div>
@@ -253,9 +253,22 @@
         if (claim != null) int.TryParse(claim.Value, out currentUserId);
         if (currentUserId > 0)
         {
-            projects = await ProjectService.GetUserProjectsAsync(currentUserId);
-            users = await UserService.GetAllUsersAsync();
-            await LoadDocuments();
+            try
+            {
+                projects = await ProjectService.GetUserProjectsAsync(currentUserId);
+                users = await UserService.GetAllUsersAsync();
+                await LoadDocuments();
+            }
+            catch (Exception)
+            {
+                documents = new List<Document>();
+                statusError = true;
+                statusMessage = "Documents could not load. Reload the page to reconnect.";
+            }
+        }
+        else
+        {
+            documents = new List<Document>();
         }
     }
 
